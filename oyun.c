@@ -424,8 +424,155 @@ void Oyuncizimi(Yapilar *yapi, Durum *oyunDurumu, Kayitsistemi *kayit, Oyuncu *o
                                                         }
 }
 
+void Oyuncuayarla(Oyuncu *oyuncu, Kayitsistemi kayit){
+    oyuncu->dunyaKonumu = (Vector2){ 0.0f, 0.0f }; // Dünyanın 0,0 noktasında başla
+    switch (kayit.hizgucu)
+    {
+    case 0:
+        oyuncu->hiz = 2.0f;
+        break;
+    case 1:
+        oyuncu->hiz = 2.5f;
+        break;
+    case 2:
+        oyuncu->hiz = 3.0f;
+        break;
+    case 3:
+        oyuncu->hiz = 3.5f;
+        break;
+    } 
+    oyuncu->renk = YELLOW;
+    oyuncu->boyut = 40.0f;
+    switch (kayit.maxcangucu)
+    {
+    case 0:
+        oyuncu->maxcan = 100;
+        break;
+    case 1:
+        oyuncu->maxcan = 120;
+        break;
+    case 2:
+        oyuncu->maxcan = 135;
+        break;
+    case 3:
+        oyuncu->maxcan = 150;
+        break;
+    } 
+    oyuncu->can = oyuncu->maxcan;
+    oyuncu->ganimet = kayit.ganimet;
+    oyuncu->skor = 0;
+    oyuncu->enyuksekskor = enyuksekpuan;
+}
+
+void girdiislemleri(Oyuncu *oyuncu, Yapilar *wallAndmenu, Durum *oyunDurumu, Camera2D kamera, Vector2 mouseKonum, Kayitsistemi *kayit){
+    // 1. HAREKET MANTIĞI
+        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)){
+            oyuncu->dunyaKonumu.x += oyuncu->hiz;
+        } 
+        if(oyuncu->dunyaKonumu.x > (wallAndmenu->duvarmesafesi - (oyuncu->boyut / 2)) && oyunDurumu->wallactive){
+            oyuncu->dunyaKonumu.x -= oyuncu->hiz;
+        }
+        if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)){
+            oyuncu->dunyaKonumu.x -= oyuncu->hiz;
+        }
+        if(oyuncu->dunyaKonumu.x < (wallAndmenu->duvarmesafesi - (oyuncu->boyut /2)) * -1 && oyunDurumu->wallactive){
+            oyuncu->dunyaKonumu.x += oyuncu->hiz;
+        } 
+        if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)){
+            oyuncu->dunyaKonumu.y -= oyuncu->hiz;
+        }
+        if(oyuncu->dunyaKonumu.y < (wallAndmenu->duvarmesafesi -(oyuncu->boyut /2)) * -1 && oyunDurumu->wallactive){
+            oyuncu->dunyaKonumu.y += oyuncu->hiz;
+        }
+        if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)){
+            oyuncu->dunyaKonumu.y += oyuncu->hiz;
+        }
+        if(oyuncu->dunyaKonumu.y > (wallAndmenu->duvarmesafesi -(oyuncu->boyut /2) ) && oyunDurumu->wallactive){
+            oyuncu->dunyaKonumu.y -= oyuncu->hiz;
+        }
+        
+        // Zoom yapma özelliği (Mouse tekerleği ile)
+        kamera.zoom -= oyunDurumu->zorluk * 0.000001f;
+            if (kamera.zoom < 0.5f) kamera.zoom = 0.5f; // Çok küçülmesin
+        
+        if(wallAndmenu->duvarcani <= 0){
+            wallAndmenu->duvarcani = 0;
+            oyunDurumu->wallactive = false;
+        }
+        if(wallAndmenu->duvarcani > 0){
+            oyunDurumu->wallactive = true;
+        }
+
+        if(wallAndmenu->duvarcani > wallAndmenu->maxduvar){
+            wallAndmenu->duvarcani = wallAndmenu->maxduvar;
+        }
+
+        //Duvar hasar efekti
+        if(oyunDurumu->duvarefekti > 0){
+            oyunDurumu->duvarefekti -= GetFrameTime();
+            oyunDurumu->duvarrengi = BLACK;
+        }
+        else if(oyunDurumu->duvarefekti <= 0){
+            oyunDurumu->duvarrengi = DARKGRAY;
+        }
+       
+        //Mouse butonun üstünde mi?
+        wallAndmenu->magazabuton.renk = MAROON; 
+        if (CheckCollisionPointRec(mouseKonum, wallAndmenu->magazabuton.konum)) {
+            
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && wallAndmenu->magazabuton.aktif) {
+                wallAndmenu->magazabuton.aktif = false;
+            }
+            else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !wallAndmenu->magazabuton.aktif) {
+                wallAndmenu->magazabuton.aktif = true;
+            }
+        } else {
+            // Fare üzerinde değilse normal renge dön
+            wallAndmenu->magazabuton.renk = DARKBLUE;
+        }
+        wallAndmenu->yetenekbuton0.renk = RED;
+        wallAndmenu->yetenekbuton1.renk = RED;
+        wallAndmenu->yetenekbuton2.renk = RED;
+        wallAndmenu->yetenekbuton3.renk = RED;
+        if(wallAndmenu->magazabuton.aktif){
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu->yetenekbuton0.konum)){
+                wallAndmenu->yetenekbuton0.renk = BLUE;
+                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu->ganimet >= 30 && kayit->hizgucu < 3){
+                    kayit->hizgucu += 1;
+                    oyuncu->ganimet -= 30;
+                }
+            }
+
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu->yetenekbuton1.konum)){
+                wallAndmenu->yetenekbuton1.renk = BLUE;
+                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu->ganimet >= 40 && kayit->duvargucu < 3){
+                    kayit->duvargucu += 1;
+                    oyuncu->ganimet -= 40;
+                }
+            }
+            
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu->yetenekbuton2.konum)){
+                wallAndmenu->yetenekbuton2.renk = BLUE;
+                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu->ganimet >= 40 && kayit->maxcangucu < 3){
+                    kayit->maxcangucu += 1;
+                    oyuncu->ganimet -= 40;
+                }
+            }
+      
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu->yetenekbuton3.konum)){
+                wallAndmenu->yetenekbuton3.renk = BLUE;
+                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu->ganimet >= 35 && kayit->mermigucu < 3){
+                    kayit->mermigucu += 1;
+                    oyuncu->ganimet -= 35;
+                }
+            }
+
+        }
+}
+
 int main() {
-    
+    InitWindow(EKRAN_GENISLIK, EKRAN_YUKSEKLIK, "Aziz Misak Raylib Project");
+    SetTargetFPS(60);
 
     InitAudioDevice();
     Music muzik = LoadMusicStream("assets/raylibmusic.wav");
@@ -455,8 +602,7 @@ int main() {
     fclose(dosya);
     //eğer kayıt dosyası null ise en yüksek skor ve diğer değerler (ganimet, skiller) başta 0 olacak
 
-    InitWindow(EKRAN_GENISLIK, EKRAN_YUKSEKLIK, "Aziz Misak Raylib Project");
-    SetTargetFPS(60);
+  
 
     Durum oyunDurumu;
     oyunDurumu.zorluk = 0;
@@ -498,55 +644,8 @@ int main() {
 
     Yapilaribelirle(&wallAndmenu);
     
-
-    // --- OYUNCU AYARLARI ---
     Oyuncu oyuncu;
-    oyuncu.dunyaKonumu = (Vector2){ 0.0f, 0.0f }; // Dünyanın 0,0 noktasında başla
-    switch (kayit.hizgucu)
-    {
-    case 0:
-        oyuncu.hiz = 2.0f;
-        break;
-    case 1:
-        oyuncu.hiz = 2.5f;
-        break;
-    case 2:
-        oyuncu.hiz = 3.0f;
-        break;
-    case 3:
-        oyuncu.hiz = 3.5f;
-        break;
-    } 
-    oyuncu.renk = YELLOW;
-    oyuncu.boyut = 40.0f;
-    switch (kayit.maxcangucu)
-    {
-    case 0:
-        oyuncu.maxcan = 100;
-        break;
-    case 1:
-        oyuncu.maxcan = 120;
-        break;
-    case 2:
-        oyuncu.maxcan = 135;
-        break;
-    case 3:
-        oyuncu.maxcan = 150;
-        break;
-    } 
-    oyuncu.can = oyuncu.maxcan;
-    oyuncu.ganimet = kayit.ganimet;
-    oyuncu.skor = 0;
-    oyuncu.enyuksekskor = enyuksekpuan;
-
-    //Duvarlar
-    
-    
-    //Duvar ve butonların konumları
-    
-    
-    
-    
+    Oyuncuayarla(&oyuncu, kayit);
 
     // --- KAMERA AYARLARI ---
     Camera2D kamera = { 0 };
@@ -826,109 +925,7 @@ int main() {
 
 
 
-        // 1. HAREKET MANTIĞI
-        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)){
-            oyuncu.dunyaKonumu.x += oyuncu.hiz;
-        } 
-        if(oyuncu.dunyaKonumu.x > (wallAndmenu.duvarmesafesi - (oyuncu.boyut / 2)) && oyunDurumu.wallactive){
-            oyuncu.dunyaKonumu.x -= oyuncu.hiz;
-        }
-        if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)){
-            oyuncu.dunyaKonumu.x -= oyuncu.hiz;
-        }
-        if(oyuncu.dunyaKonumu.x < (wallAndmenu.duvarmesafesi - (oyuncu.boyut /2)) * -1 && oyunDurumu.wallactive){
-            oyuncu.dunyaKonumu.x += oyuncu.hiz;
-        } 
-        if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)){
-            oyuncu.dunyaKonumu.y -= oyuncu.hiz;
-        }
-        if(oyuncu.dunyaKonumu.y < (wallAndmenu.duvarmesafesi -(oyuncu.boyut /2)) * -1 && oyunDurumu.wallactive){
-            oyuncu.dunyaKonumu.y += oyuncu.hiz;
-        }
-        if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)){
-            oyuncu.dunyaKonumu.y += oyuncu.hiz;
-        }
-        if(oyuncu.dunyaKonumu.y > (wallAndmenu.duvarmesafesi -(oyuncu.boyut /2) ) && oyunDurumu.wallactive){
-            oyuncu.dunyaKonumu.y -= oyuncu.hiz;
-        }
-        
-        // Zoom yapma özelliği (Mouse tekerleği ile)
-        kamera.zoom -= oyunDurumu.zorluk * 0.000001f;
-            if (kamera.zoom < 0.5f) kamera.zoom = 0.5f; // Çok küçülmesin
-        
-        if(wallAndmenu.duvarcani <= 0){
-            wallAndmenu.duvarcani = 0;
-            oyunDurumu.wallactive = false;
-        }
-        if(wallAndmenu.duvarcani > 0){
-            oyunDurumu.wallactive = true;
-        }
-
-        if(wallAndmenu.duvarcani > wallAndmenu.maxduvar){
-            wallAndmenu.duvarcani = wallAndmenu.maxduvar;
-        }
-
-        //Duvar hasar efekti
-        if(oyunDurumu.duvarefekti > 0){
-            oyunDurumu.duvarefekti -= GetFrameTime();
-            oyunDurumu.duvarrengi = BLACK;
-        }
-        else if(oyunDurumu.duvarefekti <= 0){
-            oyunDurumu.duvarrengi = DARKGRAY;
-        }
-       
-        //Mouse butonun üstünde mi?
-        wallAndmenu.magazabuton.renk = MAROON; 
-        if (CheckCollisionPointRec(mouseKonum, wallAndmenu.magazabuton.konum)) {
-            
-            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && wallAndmenu.magazabuton.aktif) {
-                wallAndmenu.magazabuton.aktif = false;
-            }
-            else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !wallAndmenu.magazabuton.aktif) {
-                wallAndmenu.magazabuton.aktif = true;
-            }
-        } else {
-            // Fare üzerinde değilse normal renge dön
-            wallAndmenu.magazabuton.renk = DARKBLUE;
-        }
-        wallAndmenu.yetenekbuton0.renk = RED;
-        wallAndmenu.yetenekbuton1.renk = RED;
-        wallAndmenu.yetenekbuton2.renk = RED;
-        wallAndmenu.yetenekbuton3.renk = RED;
-        if(wallAndmenu.magazabuton.aktif){
-            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton0.konum)){
-                wallAndmenu.yetenekbuton0.renk = BLUE;
-                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 30 && kayit.hizgucu < 3){
-                    kayit.hizgucu += 1;
-                    oyuncu.ganimet -= 30;
-                }
-            }
-
-            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton1.konum)){
-                wallAndmenu.yetenekbuton1.renk = BLUE;
-                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 40 && kayit.duvargucu < 3){
-                    kayit.duvargucu += 1;
-                    oyuncu.ganimet -= 40;
-                }
-            }
-            
-            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton2.konum)){
-                wallAndmenu.yetenekbuton2.renk = BLUE;
-                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 40 && kayit.maxcangucu < 3){
-                    kayit.maxcangucu += 1;
-                    oyuncu.ganimet -= 40;
-                }
-            }
-      
-            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton3.konum)){
-                wallAndmenu.yetenekbuton3.renk = BLUE;
-                if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 35 && kayit.mermigucu < 3){
-                    kayit.mermigucu += 1;
-                    oyuncu.ganimet -= 35;
-                }
-            }
-
-        }
+        girdiislemleri(&oyuncu,&wallAndmenu,&oyunDurumu, kamera, mouseKonum, &kayit);
 
         }
 
@@ -944,7 +941,7 @@ int main() {
             Oyuncizimi(&wallAndmenu,&oyunDurumu,&kayit,&oyuncu, bakisacisi,bullets, dusmanlar);
             EndMode2D(); 
             UIcizimi(&wallAndmenu,&oyunDurumu,&kayit,&oyuncu);
-            EndDrawing();
+        EndDrawing();
             }
 
     CloseWindow();

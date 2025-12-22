@@ -11,7 +11,7 @@
 #define MAX_DUSMAN 200
 
 typedef struct {
-    Vector2 dunyaKonumu; // Artık Rectangle değil Vector2 kullanıyoruz (daha rahat matematik için)
+    Vector2 dunyaKonumu; 
     float hiz;
     Color renk;
     float boyut;
@@ -19,21 +19,20 @@ typedef struct {
     int ganimet, skor, enyuksekskor;
 } Oyuncu;
 
-                                        typedef struct Bullet {
-                                            Vector2 position;
-                                            Vector2 speed;
-                                            float radius;
-                                            bool active; // Mermi şu an sahnede mi?
-                                            Color color;
-                                        } Bullet;
-
-                                        
-                                        typedef struct Dusman {
-                                            Rectangle rec; // position yerine artık bunu kullanıyoruz (x, y, width, height)
-                                            float speed;
-                                            bool active;
-                                            int can;
-                                        } Dusman;
+typedef struct Bullet {
+    Vector2 position;
+    Vector2 speed;
+    float radius;
+    bool active; 
+    Color color;
+} Bullet;
+                      
+typedef struct Dusman {
+    Rectangle rec; 
+    float speed;
+    bool active;
+    int can;
+} Dusman;
 
 typedef struct 
 {
@@ -43,7 +42,32 @@ typedef struct
     float duvarefekti;
     float dashefekti;
     float dashbekleme;
+    bool wallactive;
+    bool oyunkaydedildi;
 } Durum;
+
+typedef struct 
+{
+    Rectangle konum;
+    bool aktif;
+    Color renk;
+
+} Buton;
+
+typedef struct {
+    Rectangle duvar1;
+    Rectangle duvar2;
+    Rectangle duvar3;
+    Rectangle duvar4;
+
+    Buton magazabuton;
+    Buton yetenekbuton0;
+    Buton yetenekbuton1;
+    Buton yetenekbuton2;
+    Buton yetenekbuton3;
+    int duvarmesafesi, duvarkalinlik,maxduvar,duvarcani;
+    Texture2D cimenler
+} Yapilar;
 
 
 //Kayıt sistemi
@@ -51,13 +75,364 @@ typedef struct {
     int hizgucu, duvargucu, maxcangucu, mermigucu, ganimet;
 } Kayitsistemi;
 int enyuksekpuan;
+
+
+void Yapilaribelirle(Yapilar *yapi){
+    
+    yapi->duvar1.x = (yapi->duvarmesafesi + yapi->duvarkalinlik) * -1;
+    yapi->duvar1.y = yapi->duvarmesafesi;
+    yapi->duvar1.height = yapi->duvarkalinlik;
+    yapi->duvar1.width = (yapi->duvarmesafesi * 2) + (yapi->duvarkalinlik * 2);
+    
+    yapi->duvar2.x = (yapi->duvarmesafesi + yapi->duvarkalinlik) * -1;
+    yapi->duvar2.y = yapi->duvarmesafesi * -1;
+    yapi->duvar2.height = (yapi->duvarmesafesi * 2);
+    yapi->duvar2.width = yapi->duvarkalinlik;
+
+    yapi->duvar3.x = (yapi->duvarmesafesi + yapi->duvarkalinlik) * -1;
+    yapi->duvar3.y = (yapi->duvarmesafesi + yapi->duvarkalinlik) * -1;
+    yapi->duvar3.height = yapi->duvarkalinlik;
+    yapi->duvar3.width = (yapi->duvarmesafesi * 2) + (yapi->duvarkalinlik * 2);
+
+    yapi->duvar4.x = yapi->duvarmesafesi;
+    yapi->duvar4.y = yapi->duvarmesafesi * -1;
+    yapi->duvar4.height = (yapi->duvarmesafesi * 2);
+    yapi->duvar4.width = yapi->duvarkalinlik;
+
+    
+    
+    yapi->magazabuton.konum.x = EKRAN_GENISLIK - 140;
+    yapi->magazabuton.konum.y = EKRAN_YUKSEKLIK - 70;
+    yapi->magazabuton.konum.height = 50;
+    yapi->magazabuton.konum.width = 120;
+    yapi->magazabuton.aktif = false;
+
+    yapi->yetenekbuton0.konum.x = EKRAN_GENISLIK - 140;
+    yapi->yetenekbuton0.konum.y = EKRAN_YUKSEKLIK - 140;
+    yapi->yetenekbuton0.konum.height = 50;
+    yapi->yetenekbuton0.konum.width = 120;
+    yapi->yetenekbuton0.aktif = false;
+
+    yapi->yetenekbuton1.konum.x = EKRAN_GENISLIK - 140;
+    yapi->yetenekbuton1.konum.y = EKRAN_YUKSEKLIK - 210;
+    yapi->yetenekbuton1.konum.height = 50;
+    yapi->yetenekbuton1.konum.width = 120;
+    yapi->yetenekbuton1.aktif = false;
+
+    yapi->yetenekbuton2.konum.x = EKRAN_GENISLIK - 140;
+    yapi->yetenekbuton2.konum.y = EKRAN_YUKSEKLIK - 280;
+    yapi->yetenekbuton2.konum.height = 50;
+    yapi->yetenekbuton2.konum.width = 120;
+    yapi->yetenekbuton2.aktif = false;
+
+    yapi->yetenekbuton3.konum.x = EKRAN_GENISLIK - 140;
+    yapi->yetenekbuton3.konum.y = EKRAN_YUKSEKLIK - 350;
+    yapi->yetenekbuton3.konum.height = 50;
+    yapi->yetenekbuton3.konum.width = 120;
+    yapi->yetenekbuton3.aktif = false;
+}
+
+void UIcizimi(Yapilar *yapi, Durum *oyunDurumu, Kayitsistemi *kayit, Oyuncu *oyuncu){
+    // Burası kameradan etkilenmez, ekrana yapışık kalır (Can barı, skor vb.)
+            DrawRectangle(0, 0,  250, 100, DARKGRAY);
+            DrawText("K*ll 'Em All", 10, 10, 20, WHITE);
+            DrawText(TextFormat("Konum: %.0f, %.0f", oyuncu->dunyaKonumu.x, oyuncu->dunyaKonumu.y), 10, 40, 20, YELLOW);
+            DrawFPS(10, 70);
+            
+            //SOL ALT ARKA PLAN
+            DrawRectangle(0, EKRAN_YUKSEKLIK - 170,  400, 170, DARKGRAY);
+            //Duvar can barları
+            DrawText("DUVAR CANI", 20, EKRAN_YUKSEKLIK - 90, 18, WHITE);
+            DrawRectangle(20, EKRAN_YUKSEKLIK - 70,  yapi->maxduvar * 2, 15, GRAY); // Max için arkaplan 
+            DrawRectangle(20, EKRAN_YUKSEKLIK - 70,  yapi->duvarcani* 2, 15, BLUE);
+            
+            //Karakter can barı
+            DrawText("CAN", 20, EKRAN_YUKSEKLIK - 45, 18, WHITE);
+            DrawRectangle(20, EKRAN_YUKSEKLIK - 25,  oyuncu->maxcan * 2, 15, GRAY); // Max için arkaplan 
+            DrawRectangle(20, EKRAN_YUKSEKLIK - 25,  oyuncu->can * 2, 15, RED);
+            DrawText(TextFormat("HIZ: %.1f", oyuncu->hiz),20 ,EKRAN_YUKSEKLIK - 120, 18, WHITE);
+            DrawText("DASH:",270 ,EKRAN_YUKSEKLIK - 160, 20, WHITE);
+            if(oyunDurumu->dashbekleme == 0){
+                DrawRectangle(330, EKRAN_YUKSEKLIK - 160,  20, 20, GREEN);
+            }
+            DrawText(TextFormat("DUVAR KALINLIK: %d", yapi->duvarkalinlik),20 ,EKRAN_YUKSEKLIK - 140, 18, WHITE);
+            DrawText(TextFormat("DUVAR MESAFESI: %d", yapi->duvarmesafesi),20 ,EKRAN_YUKSEKLIK - 160, 18, WHITE);
+
+            //Sağ üst (skor)
+            DrawRectangle(EKRAN_GENISLIK - 220, 0,  220, 160, DARKGRAY);
+            DrawText(TextFormat("SKOR: %d",oyuncu->skor), EKRAN_GENISLIK - 200, 20, 25, WHITE);
+            DrawText(TextFormat("GANIMET: %d",oyuncu->ganimet), EKRAN_GENISLIK - 200, 60, 25, YELLOW);
+            DrawText(TextFormat("EN IYI SKOR:\n %d",oyuncu->skor < enyuksekpuan ? enyuksekpuan : oyuncu->skor), EKRAN_GENISLIK - 200, 100, 25, WHITE);
+
+            //Açıklamalar
+            DrawText("WASD :HAREKET", EKRAN_GENISLIK - 240, 200, 28, DARKBROWN);
+            DrawText("Sol Tik :ATES", EKRAN_GENISLIK - 240, 230, 28, DARKBROWN);
+            DrawText("Bosluk :DASH", EKRAN_GENISLIK - 240, 260, 28, DARKBROWN);
+            
+
+            //Sağ alt buton
+            DrawRectangleRec(yapi->magazabuton.konum, yapi->magazabuton.renk);
+            DrawText("Magaza", EKRAN_GENISLIK - 125, EKRAN_YUKSEKLIK - 55, 25, WHITE);
+            //Yazılar
+            if(!oyunDurumu->wallactive){
+                DrawText("DUVAR YIKILDI...\n       KAÇ", (EKRAN_GENISLIK/2) - 300, 20, 80, RED);
+            }
+            else{
+                DrawText("DUVARI SAVUN!", (EKRAN_GENISLIK/2) - 300, 20, 80, DARKPURPLE);
+            }
+
+            //Mağaza Menüsü
+            if(yapi->magazabuton.aktif){
+                 DrawRectangleRec(yapi->yetenekbuton0.konum, yapi->yetenekbuton0.renk); //hız
+                 DrawRectangleRec(yapi->yetenekbuton1.konum, yapi->yetenekbuton1.renk); //duvar canı //bu kalınlıkla eşdeğer olsun ,duvar mesafesi
+                 DrawRectangleRec(yapi->yetenekbuton2.konum, yapi->yetenekbuton2.renk); //karakter canı
+                 DrawRectangleRec(yapi->yetenekbuton3.konum, yapi->yetenekbuton3.renk); //merminin götürdüğü can
+                 DrawText("Sagliklar bir sonraki\noyunda aktif olur.",yapi->magazabuton.konum.x - 100, yapi->magazabuton.konum.y - 350,  20, WHITE); 
+                 DrawText("Hiz -30", yapi->yetenekbuton0.konum.x + 20, yapi->yetenekbuton0.konum.y + 15, 18, WHITE);
+                 DrawText("Duvar -40", yapi->yetenekbuton1.konum.x + 20, yapi->yetenekbuton1.konum.y + 15, 18, WHITE);
+                 DrawText("Can -40", yapi->yetenekbuton2.konum.x + 20,yapi->yetenekbuton2.konum.y + 15, 18, WHITE);
+                 DrawText("Mermi -35", yapi->yetenekbuton3.konum.x + 20, yapi->yetenekbuton3.konum.y + 15, 18, WHITE);
+            }
+
+            DrawText(TextFormat("Mermi: %d\nDuvar: %d\nCan: %d\nHiz: %d", kayit->mermigucu, kayit->duvargucu, kayit->maxcangucu, kayit->hizgucu), EKRAN_GENISLIK - 300, EKRAN_YUKSEKLIK - 100, 20, WHITE);
+            //Hasar efekti
+            if (oyunDurumu->efektSuresi > 0) 
+            {
+                oyunDurumu->efektSuresi -= GetFrameTime(); // Süreyi azalt
+
+                // Ekran boyutunda kırmızı çerçeve çiz
+                DrawRectangleLinesEx((Rectangle){0, 0, GetScreenWidth(), GetScreenHeight()}, 10, RED);
+            }
+                    
+                if(oyuncu->can <= 0){
+                    DrawRectangle(0,0, EKRAN_GENISLIK, EKRAN_YUKSEKLIK, BLACK);
+                    DrawText("  RUHSUZ OLMAK\nBEDENINE YAKISTI", (EKRAN_GENISLIK/2) - 400, EKRAN_YUKSEKLIK/10, 80, RED);
+                    DrawText("TEKRAR ICIN R'YE BAS", (EKRAN_GENISLIK/2) - 500, EKRAN_YUKSEKLIK/2, 80, GREEN);
+                    DrawText("KAYDI SILMEK ICIN T'YE BAS", (EKRAN_GENISLIK/2) - 600, EKRAN_YUKSEKLIK - 200, 80, YELLOW);
+                }
+}
+
+void Olummenusu(Yapilar *yapi, Durum *oyunDurumu, Kayitsistemi *kayit, Oyuncu *oyuncu, Camera2D kamera, Bullet bullets[MAX_BULLETS], Dusman dusmanlar[MAX_DUSMAN]){
+            if(oyuncu->can <= 0){
+            if(!oyunDurumu->oyunkaydedildi){
+                kayit->ganimet = oyuncu->ganimet;
+                if(enyuksekpuan < oyuncu->skor){
+                    enyuksekpuan = oyuncu->skor;
+                }
+                FILE *dosya = fopen("skorlar.dat", "wb"); // "wb" eskiyi siler yeniyi yazar
+                if (dosya != NULL) {
+                    fwrite(&kayit, sizeof(kayit), 1, dosya);
+                    fclose(dosya);
+                }
+                FILE *skordosya = fopen("enyuksekskor.dat", "wb"); 
+                if (skordosya != NULL) {
+                    fwrite(&enyuksekpuan, sizeof(enyuksekpuan), 1, skordosya);
+                    fclose(skordosya);
+                }// "wb" eskiyi siler yeniyi yazar
+                oyunDurumu->oyunkaydedildi = true;
+            }
+        }
+
+        if(oyuncu->can <= 0 && IsKeyPressed(KEY_R)){
+            oyunDurumu->zorluk = 0;
+            kamera.zoom = 1.0f;
+            FILE *skordosya = fopen("enyuksekskor.dat", "rb"); 
+            if (skordosya == NULL){
+                enyuksekpuan = 0;
+            }
+            else{
+                fread(&enyuksekpuan, sizeof(enyuksekpuan), 1 , skordosya);
+            }
+            FILE *dosya = fopen("skorlar.dat", "rb"); // yazıcalağı zaman
+            if (dosya == NULL){
+                kayit->duvargucu = 0;
+                kayit->ganimet = 0;
+                kayit->hizgucu = 0;
+                kayit->maxcangucu = 0;
+                kayit->mermigucu = 0;
+            }
+            else{
+                fread(&kayit, sizeof(Kayitsistemi), 1, dosya);
+            }
+            fclose(dosya);
+            fclose(skordosya);
+
+            for (int i = 0; i < MAX_BULLETS; i++) {
+                                            bullets[i].position = (Vector2){ 0, 0 };
+                                            bullets[i].speed = (Vector2){ 0, -10 }; // Y ekseninde yukarı gitmesi için negatif hız
+                                            switch (kayit->mermigucu)
+                                            {
+                                            case 0:
+                                                bullets[i].radius = 5;
+                                                break;
+                                            case 1:
+                                                bullets[i].radius = 7;
+                                                break;
+                                            case 2:
+                                                bullets[i].radius = 10;
+                                                break;
+                                            case 3:
+                                                bullets[i].radius = 12;
+                                                break;
+                                            }
+                                            bullets[i].active = false; // Başlangıçta hiçbiri aktif değil
+                                            bullets[i].color = DARKPURPLE;
+                                        }
+
+
+            switch (kayit->maxcangucu)
+                {
+                case 0:
+                    oyuncu->maxcan = 100;
+                    break;
+                case 1:
+                    oyuncu->maxcan = 120;
+                    break;
+                case 2:
+                    oyuncu->maxcan = 135;
+                    break;
+                case 3:
+                    oyuncu->maxcan = 150;
+                    break;
+                }
+
+            switch (kayit->hizgucu)
+                {
+                case 0:
+                    oyuncu->hiz = 2.0f;
+                    break;
+                case 1:
+                    oyuncu->hiz = 2.5f;
+                    break;
+                case 2:
+                    oyuncu->hiz = 3.0f;
+                    break;
+                case 3:
+                    oyuncu->hiz = 3.5f;
+                    break;
+                } 
+
+            switch (kayit->duvargucu)
+                {
+                case 0:
+                    yapi->maxduvar = 100;
+                    yapi->duvarmesafesi = 70; 
+                    yapi->duvarkalinlik = 20;
+                    break;
+                case 1:
+                    yapi->maxduvar = 120;
+                    yapi->duvarmesafesi = 80; 
+                    yapi->duvarkalinlik = 25;
+                    break;
+                case 2:
+                    yapi->maxduvar = 135;
+                    yapi->duvarmesafesi = 90; 
+                    yapi->duvarkalinlik = 30;
+                    break;
+                case 3:
+                    yapi->maxduvar = 150;
+                    yapi->duvarmesafesi = 100; 
+                    yapi->duvarkalinlik = 35;
+                    break;
+                } 
+
+                Yapilaribelirle(yapi);
+
+
+                oyuncu->can = oyuncu->maxcan;
+                yapi->duvarcani = yapi->maxduvar;
+            for(int i = 0; i < MAX_DUSMAN; i++){
+                if(i < 50){
+                    bullets[i].active = false;
+                }
+                dusmanlar[i].active = false;
+            }
+            oyuncu->skor = 0;
+            oyuncu->dunyaKonumu.x = 0;
+            oyuncu->dunyaKonumu.y = 0;
+            oyunDurumu->oyunkaydedildi = false;
+        }
+
+        if(oyuncu->can <= 0 && IsKeyPressed(KEY_T)){
+            remove("skorlar.dat");
+            oyuncu->ganimet = 0;
+        }
+}
+
+void Oyuncizimi(Yapilar *yapi, Durum *oyunDurumu, Kayitsistemi *kayit, Oyuncu *oyuncu, int bakisacisi, Bullet bullets[MAX_BULLETS], Dusman dusmanlar[MAX_DUSMAN]){
+    //Cimenler
+                int w = yapi->cimenler.width;
+                int h = yapi->cimenler.height;
+
+                int ekrandaGorunenX = (EKRAN_GENISLIK / w) + 2; 
+                int ekrandaGorunenY = (EKRAN_YUKSEKLIK/ h) + 2;
+
+                int startCol = (int)(oyuncu->dunyaKonumu.x / w); 
+                int startRow = (int)(oyuncu->dunyaKonumu.y / h);
+
+                for (int i = -ekrandaGorunenX; i < ekrandaGorunenX; i++) 
+                {
+                    for (int j = -ekrandaGorunenY; j < ekrandaGorunenY; j++) 
+                    {
+                        // Çizilecek koordinatı hesapla:
+                        // (Mevcut Kare + Döngü Kaydırması) * Resim Boyutu
+                        int drawX = (startCol + i) * w;
+                        int drawY = (startRow + j) * h;
+
+                        DrawTexture(yapi->cimenler, drawX, drawY, WHITE);
+                    }
+                }
+
+                // B) OYUNCUYU ÇİZ
+                // Dikkat: Oyuncuyu çizmek için Rectangle oluşturuyoruz ama x,y değerleri dünya konumu
+                Rectangle oyuncuRect = { 
+                    oyuncu->dunyaKonumu.x, // Ortalamak için
+                    oyuncu->dunyaKonumu.y, 
+                    oyuncu->boyut, 
+                    oyuncu->boyut 
+                };
+                Vector2 O = { oyuncu->boyut / 2.0f, oyuncu->boyut / 2.0f };
+                DrawRectanglePro(oyuncuRect, O, bakisacisi + 5, YELLOW);
+
+                if(oyunDurumu->wallactive){
+                    DrawRectangleRec(yapi->duvar1, oyunDurumu->duvarrengi);
+                    DrawRectangleRec(yapi->duvar2, oyunDurumu->duvarrengi);
+                    DrawRectangleRec(yapi->duvar3, oyunDurumu->duvarrengi);
+                    DrawRectangleRec(yapi->duvar4, oyunDurumu->duvarrengi);
+                }
+                
+                // Referans olsun diye (0,0) noktasına kırmızı bir daire koyalım
+                DrawCircle(0, 0, 3, RED); 
+                                                            for (int i = 0; i < MAX_BULLETS; i++)
+                                                        {
+                                                            if (bullets[i].active)
+                                                            {
+                                                                DrawCircleV(bullets[i].position, bullets[i].radius, bullets[i].color);
+                                                            }
+                                                        }
+
+
+                                                        // Çizim Bloğu
+                                                        for (int i = 0; i < MAX_DUSMAN; i++) 
+                                                        {
+                                                            if (dusmanlar[i].active) 
+                                                            {
+                                                                DrawRectangleRec(dusmanlar[i].rec, RED); // Kırmızı kare düşman
+                                                                // İstersen dış hat çizmek için:
+                                                                // DrawRectangleLinesEx(dusmanlar[i].rec, 2, BLACK); 
+                                                            }
+                                                        }
+}
+
 int main() {
+    
+
     InitAudioDevice();
     Music muzik = LoadMusicStream("assets/raylibmusic.wav");
     PlayMusicStream(muzik);
     SetMusicVolume(muzik, 0.5f);
 
-    bool oyunkaydedildi = false;
+    
     Kayitsistemi kayit;
     FILE *skordosya = fopen("enyuksekskor.dat", "rb"); 
     if (skordosya == NULL){
@@ -80,6 +455,8 @@ int main() {
     fclose(dosya);
     //eğer kayıt dosyası null ise en yüksek skor ve diğer değerler (ganimet, skiller) başta 0 olacak
 
+    InitWindow(EKRAN_GENISLIK, EKRAN_YUKSEKLIK, "Aziz Misak Raylib Project");
+    SetTargetFPS(60);
 
     Durum oyunDurumu;
     oyunDurumu.zorluk = 0;
@@ -88,37 +465,39 @@ int main() {
     oyunDurumu.duvarefekti = 0;
     oyunDurumu.dashefekti = 0;
     oyunDurumu.dashbekleme = 0;
+    oyunDurumu.wallactive = true;
+    oyunDurumu.oyunkaydedildi = false;
 
     //yükseltmeler
-    int duvarmesafesi, duvarkalinlik,maxduvar,duvarcani;
+    Yapilar wallAndmenu;
+    
     switch (kayit.duvargucu)
     {
     case 0:
-        maxduvar = 100;
-        duvarmesafesi = 70; 
-        duvarkalinlik = 20;
+        wallAndmenu.maxduvar = 100;
+        wallAndmenu.duvarmesafesi = 70; 
+        wallAndmenu.duvarkalinlik = 20;
         break;
     case 1:
-        maxduvar = 120;
-        duvarmesafesi = 80; 
-        duvarkalinlik = 25;
+        wallAndmenu.maxduvar = 120;
+        wallAndmenu.duvarmesafesi = 80; 
+        wallAndmenu.duvarkalinlik = 25;
         break;
     case 2:
-        maxduvar = 135;
-        duvarmesafesi = 90; 
-        duvarkalinlik = 30;
+        wallAndmenu.maxduvar = 135;
+        wallAndmenu.duvarmesafesi = 90; 
+        wallAndmenu.duvarkalinlik = 30;
         break;
     case 3:
-        maxduvar = 150;
-        duvarmesafesi = 100; 
-        duvarkalinlik = 35;
+        wallAndmenu.maxduvar = 150;
+        wallAndmenu.duvarmesafesi = 100; 
+        wallAndmenu.duvarkalinlik = 35;
         break;
     } 
-    duvarcani = maxduvar;
+    wallAndmenu.duvarcani = wallAndmenu.maxduvar;
 
-
-    InitWindow(EKRAN_GENISLIK, EKRAN_YUKSEKLIK, "Aziz Misak Raylib Project");
-    SetTargetFPS(60);
+    Yapilaribelirle(&wallAndmenu);
+    
 
     // --- OYUNCU AYARLARI ---
     Oyuncu oyuncu;
@@ -161,75 +540,12 @@ int main() {
     oyuncu.enyuksekskor = enyuksekpuan;
 
     //Duvarlar
-    bool wallactive = true;
     
-
-    Rectangle duvar1;
-    duvar1.x = (duvarmesafesi + duvarkalinlik) * -1;
-    duvar1.y = duvarmesafesi;
-    duvar1.height = duvarkalinlik;
-    duvar1.width = (duvarmesafesi * 2) + (duvarkalinlik * 2);
     
-    Rectangle duvar2;
-    duvar2.x = (duvarmesafesi + duvarkalinlik) * -1;
-    duvar2.y = duvarmesafesi * -1;
-    duvar2.height = (duvarmesafesi * 2);
-    duvar2.width = duvarkalinlik;
-
-    Rectangle duvar3;
-    duvar3.x = (duvarmesafesi + duvarkalinlik) * -1;
-    duvar3.y = (duvarmesafesi + duvarkalinlik) * -1;
-    duvar3.height = duvarkalinlik;
-    duvar3.width = (duvarmesafesi * 2) + (duvarkalinlik * 2);
-
-    Rectangle duvar4;
-    duvar4.x = duvarmesafesi;
-    duvar4.y = duvarmesafesi * -1;
-    duvar4.height = (duvarmesafesi * 2);
-    duvar4.width = duvarkalinlik;
-
-    //Mağaza butonu rectangle (buton olması için)
-    typedef struct 
-    {
-        Rectangle konum;
-        bool aktif;
-        Color renk;
-    } Buton;
+    //Duvar ve butonların konumları
     
-    Buton magazabuton;
-    magazabuton.konum.x = EKRAN_GENISLIK - 140;
-    magazabuton.konum.y = EKRAN_YUKSEKLIK - 70;
-    magazabuton.konum.height = 50;
-    magazabuton.konum.width = 120;
-    magazabuton.aktif = false;
-
-    Buton yetenekbuton0;
-    yetenekbuton0.konum.x = EKRAN_GENISLIK - 140;
-    yetenekbuton0.konum.y = EKRAN_YUKSEKLIK - 140;
-    yetenekbuton0.konum.height = 50;
-    yetenekbuton0.konum.width = 120;
-    yetenekbuton0.aktif = false;
-
-    Buton yetenekbuton1;
-    yetenekbuton1.konum.x = EKRAN_GENISLIK - 140;
-    yetenekbuton1.konum.y = EKRAN_YUKSEKLIK - 210;
-    yetenekbuton1.konum.height = 50;
-    yetenekbuton1.konum.width = 120;
-    yetenekbuton1.aktif = false;
-
-    Buton yetenekbuton2;
-    yetenekbuton2.konum.x = EKRAN_GENISLIK - 140;
-    yetenekbuton2.konum.y = EKRAN_YUKSEKLIK - 280;
-    yetenekbuton2.konum.height = 50;
-    yetenekbuton2.konum.width = 120;
-    yetenekbuton2.aktif = false;
-
-    Buton yetenekbuton3;
-    yetenekbuton3.konum.x = EKRAN_GENISLIK - 140;
-    yetenekbuton3.konum.y = EKRAN_YUKSEKLIK - 350;
-    yetenekbuton3.konum.height = 50;
-    yetenekbuton3.konum.width = 120;
-    yetenekbuton3.aktif = false;
+    
+    
     
 
     // --- KAMERA AYARLARI ---
@@ -243,7 +559,7 @@ int main() {
     kamera.offset = (Vector2){ EKRAN_GENISLIK / 2.0f, EKRAN_YUKSEKLIK / 2.0f };
     kamera.rotation = 0.0f;
 
-    Texture2D cimenler = LoadTexture("assets/grass.png");
+    wallAndmenu.cimenler = LoadTexture("assets/grass.png");
 
     //Mermi
                                         Bullet bullets[MAX_BULLETS] = { 0 }; // Tüm mermileri sıfırla/pasif yap
@@ -310,7 +626,7 @@ int main() {
                                                         dusmanlar[i].rec.width = dusmanGenislik;
                                                         dusmanlar[i].rec.height = dusmanYukseklik;
 
-                                                        dusmanlar[i].speed = (rand() % 2) + 3;
+                                                        dusmanlar[i].speed = (rand() % 5) + 3;
                                                         dusmanlar[i].active = true;
 
                                                         dusmanlar[i].can = 100;
@@ -345,14 +661,14 @@ int main() {
                                                 dusmanlar[i].rec.x += moveX;
 
                                                 // 4 Duvarı tek tek kontrol et (VEYA mantığıyla)
-                                                if (CheckCollisionRecs(dusmanlar[i].rec, duvar1) || 
-                                                    CheckCollisionRecs(dusmanlar[i].rec, duvar2) || 
-                                                    CheckCollisionRecs(dusmanlar[i].rec, duvar3) || 
-                                                    CheckCollisionRecs(dusmanlar[i].rec, duvar4) ) 
+                                                if (CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar1) || 
+                                                    CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar2) || 
+                                                    CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar3) || 
+                                                    CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar4) ) 
                                                 {
-                                                    if(wallactive){
+                                                    if(oyunDurumu.wallactive){
                                                         dusmanlar[i].active = false;
-                                                        duvarcani -= 5;
+                                                        wallAndmenu.duvarcani -= 5;
                                                         oyunDurumu.duvarefekti = 0.1f;
                                                         
                                                     }
@@ -364,22 +680,22 @@ int main() {
                                                 dusmanlar[i].rec.y += moveY;
 
                                                 // 4 Duvarı tekrar kontrol et
-                                                if (CheckCollisionRecs(dusmanlar[i].rec, duvar1) || 
-                                                    CheckCollisionRecs(dusmanlar[i].rec, duvar2) || 
-                                                    CheckCollisionRecs(dusmanlar[i].rec, duvar3) || 
-                                                    CheckCollisionRecs(dusmanlar[i].rec, duvar4)) 
+                                                if (CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar1) || 
+                                                    CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar2) || 
+                                                    CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar3) || 
+                                                    CheckCollisionRecs(dusmanlar[i].rec, wallAndmenu.duvar4)) 
                                                 {
-                                                    if(wallactive){
+                                                    if(oyunDurumu.wallactive){
                                                         dusmanlar[i].active = false;
-                                                        duvarcani -= 5;
+                                                        wallAndmenu.duvarcani -= 5;
                                                         oyunDurumu.duvarefekti = 0.1f;
                                                         
                                                     }
                                                 }
 
                                                 Rectangle oyuncuRec = { 
-                                                    oyuncu.dunyaKonumu.x - (oyuncu.boyut),  // X Konumu
-                                                    oyuncu.dunyaKonumu.y - (oyuncu.boyut),  // Y Konumu
+                                                    oyuncu.dunyaKonumu.x - (oyuncu.boyut /2),  // X Konumu
+                                                    oyuncu.dunyaKonumu.y - (oyuncu.boyut /2),  // Y Konumu
                                                     oyuncu.boyut,                 // Oyuncunun Genişliği (Bunu çizim kodundaki boyuta eşitle)
                                                     oyuncu.boyut                  // Oyuncunun Yüksekliği
                                                 };
@@ -514,25 +830,25 @@ int main() {
         if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)){
             oyuncu.dunyaKonumu.x += oyuncu.hiz;
         } 
-        if(oyuncu.dunyaKonumu.x > duvarmesafesi && wallactive){
+        if(oyuncu.dunyaKonumu.x > (wallAndmenu.duvarmesafesi - (oyuncu.boyut / 2)) && oyunDurumu.wallactive){
             oyuncu.dunyaKonumu.x -= oyuncu.hiz;
         }
         if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)){
             oyuncu.dunyaKonumu.x -= oyuncu.hiz;
         }
-        if(oyuncu.dunyaKonumu.x < (duvarmesafesi - (oyuncu.boyut)) * -1 && wallactive){
+        if(oyuncu.dunyaKonumu.x < (wallAndmenu.duvarmesafesi - (oyuncu.boyut /2)) * -1 && oyunDurumu.wallactive){
             oyuncu.dunyaKonumu.x += oyuncu.hiz;
         } 
         if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)){
             oyuncu.dunyaKonumu.y -= oyuncu.hiz;
         }
-        if(oyuncu.dunyaKonumu.y < (duvarmesafesi -(oyuncu.boyut)) * -1 && wallactive){
+        if(oyuncu.dunyaKonumu.y < (wallAndmenu.duvarmesafesi -(oyuncu.boyut /2)) * -1 && oyunDurumu.wallactive){
             oyuncu.dunyaKonumu.y += oyuncu.hiz;
         }
         if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)){
             oyuncu.dunyaKonumu.y += oyuncu.hiz;
         }
-        if(oyuncu.dunyaKonumu.y > (duvarmesafesi ) && wallactive){
+        if(oyuncu.dunyaKonumu.y > (wallAndmenu.duvarmesafesi -(oyuncu.boyut /2) ) && oyunDurumu.wallactive){
             oyuncu.dunyaKonumu.y -= oyuncu.hiz;
         }
         
@@ -540,16 +856,16 @@ int main() {
         kamera.zoom -= oyunDurumu.zorluk * 0.000001f;
             if (kamera.zoom < 0.5f) kamera.zoom = 0.5f; // Çok küçülmesin
         
-        if(duvarcani <= 0){
-            duvarcani = 0;
-            wallactive = false;
+        if(wallAndmenu.duvarcani <= 0){
+            wallAndmenu.duvarcani = 0;
+            oyunDurumu.wallactive = false;
         }
-        if(duvarcani > 0){
-            wallactive = true;
+        if(wallAndmenu.duvarcani > 0){
+            oyunDurumu.wallactive = true;
         }
 
-        if(duvarcani > maxduvar){
-            duvarcani = maxduvar;
+        if(wallAndmenu.duvarcani > wallAndmenu.maxduvar){
+            wallAndmenu.duvarcani = wallAndmenu.maxduvar;
         }
 
         //Duvar hasar efekti
@@ -562,50 +878,50 @@ int main() {
         }
        
         //Mouse butonun üstünde mi?
-        magazabuton.renk = MAROON; 
-        if (CheckCollisionPointRec(mouseKonum, magazabuton.konum)) {
+        wallAndmenu.magazabuton.renk = MAROON; 
+        if (CheckCollisionPointRec(mouseKonum, wallAndmenu.magazabuton.konum)) {
             
-            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && magazabuton.aktif) {
-                magazabuton.aktif = false;
+            if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && wallAndmenu.magazabuton.aktif) {
+                wallAndmenu.magazabuton.aktif = false;
             }
-            else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !magazabuton.aktif) {
-                magazabuton.aktif = true;
+            else if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !wallAndmenu.magazabuton.aktif) {
+                wallAndmenu.magazabuton.aktif = true;
             }
         } else {
             // Fare üzerinde değilse normal renge dön
-            magazabuton.renk = DARKBLUE;
+            wallAndmenu.magazabuton.renk = DARKBLUE;
         }
-        yetenekbuton0.renk = RED;
-        yetenekbuton1.renk = RED;
-        yetenekbuton2.renk = RED;
-        yetenekbuton3.renk = RED;
-        if(magazabuton.aktif){
-            if(CheckCollisionPointRec(mouseKonum, yetenekbuton0.konum)){
-                yetenekbuton0.renk = BLUE;
+        wallAndmenu.yetenekbuton0.renk = RED;
+        wallAndmenu.yetenekbuton1.renk = RED;
+        wallAndmenu.yetenekbuton2.renk = RED;
+        wallAndmenu.yetenekbuton3.renk = RED;
+        if(wallAndmenu.magazabuton.aktif){
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton0.konum)){
+                wallAndmenu.yetenekbuton0.renk = BLUE;
                 if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 30 && kayit.hizgucu < 3){
                     kayit.hizgucu += 1;
                     oyuncu.ganimet -= 30;
                 }
             }
 
-            if(CheckCollisionPointRec(mouseKonum, yetenekbuton1.konum)){
-                yetenekbuton1.renk = BLUE;
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton1.konum)){
+                wallAndmenu.yetenekbuton1.renk = BLUE;
                 if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 40 && kayit.duvargucu < 3){
                     kayit.duvargucu += 1;
                     oyuncu.ganimet -= 40;
                 }
             }
             
-            if(CheckCollisionPointRec(mouseKonum, yetenekbuton2.konum)){
-                yetenekbuton2.renk = BLUE;
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton2.konum)){
+                wallAndmenu.yetenekbuton2.renk = BLUE;
                 if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 40 && kayit.maxcangucu < 3){
                     kayit.maxcangucu += 1;
                     oyuncu.ganimet -= 40;
                 }
             }
       
-            if(CheckCollisionPointRec(mouseKonum, yetenekbuton3.konum)){
-                yetenekbuton3.renk = BLUE;
+            if(CheckCollisionPointRec(mouseKonum, wallAndmenu.yetenekbuton3.konum)){
+                wallAndmenu.yetenekbuton3.renk = BLUE;
                 if(IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && oyuncu.ganimet >= 35 && kayit.mermigucu < 3){
                     kayit.mermigucu += 1;
                     oyuncu.ganimet -= 35;
@@ -616,318 +932,22 @@ int main() {
 
         }
 
-        if(oyuncu.can <= 0){
-            if(!oyunkaydedildi){
-                kayit.ganimet = oyuncu.ganimet;
-                if(enyuksekpuan < oyuncu.skor){
-                    enyuksekpuan = oyuncu.skor;
-                }
-                FILE *dosya = fopen("skorlar.dat", "wb"); // "wb" eskiyi siler yeniyi yazar
-                if (dosya != NULL) {
-                    fwrite(&kayit, sizeof(kayit), 1, dosya);
-                    fclose(dosya);
-                }
-                FILE *skordosya = fopen("enyuksekskor.dat", "wb"); 
-                if (skordosya != NULL) {
-                    fwrite(&enyuksekpuan, sizeof(enyuksekpuan), 1, skordosya);
-                    fclose(skordosya);
-                }// "wb" eskiyi siler yeniyi yazar
-                oyunkaydedildi = true;
-            }
-        }
 
-        if(oyuncu.can <= 0 && IsKeyPressed(KEY_R)){
-            oyunDurumu.zorluk = 0;
-            kamera.zoom = 1.0f;
-            FILE *skordosya = fopen("enyuksekskor.dat", "rb"); 
-            if (skordosya == NULL){
-                enyuksekpuan = 0;
-            }
-            else{
-                fread(&enyuksekpuan, sizeof(enyuksekpuan), 1 , skordosya);
-            }
-            FILE *dosya = fopen("skorlar.dat", "rb"); // yazıcalağı zaman
-            if (dosya == NULL){
-                kayit.duvargucu = 0;
-                kayit.ganimet = 0;
-                kayit.hizgucu = 0;
-                kayit.maxcangucu = 0;
-                kayit.mermigucu = 0;
-            }
-            else{
-                fread(&kayit, sizeof(Kayitsistemi), 1, dosya);
-            }
-            fclose(dosya);
-            fclose(skordosya);
-
-            for (int i = 0; i < MAX_BULLETS; i++) {
-                                            bullets[i].position = (Vector2){ 0, 0 };
-                                            bullets[i].speed = (Vector2){ 0, -10 }; // Y ekseninde yukarı gitmesi için negatif hız
-                                            switch (kayit.mermigucu)
-                                            {
-                                            case 0:
-                                                bullets[i].radius = 5;
-                                                break;
-                                            case 1:
-                                                bullets[i].radius = 7;
-                                                break;
-                                            case 2:
-                                                bullets[i].radius = 10;
-                                                break;
-                                            case 3:
-                                                bullets[i].radius = 12;
-                                                break;
-                                            }
-                                            bullets[i].active = false; // Başlangıçta hiçbiri aktif değil
-                                            bullets[i].color = DARKPURPLE;
-                                        }
-
-
-            switch (kayit.maxcangucu)
-                {
-                case 0:
-                    oyuncu.maxcan = 100;
-                    break;
-                case 1:
-                    oyuncu.maxcan = 120;
-                    break;
-                case 2:
-                    oyuncu.maxcan = 135;
-                    break;
-                case 3:
-                    oyuncu.maxcan = 150;
-                    break;
-                }
-
-            switch (kayit.hizgucu)
-                {
-                case 0:
-                    oyuncu.hiz = 2.0f;
-                    break;
-                case 1:
-                    oyuncu.hiz = 2.5f;
-                    break;
-                case 2:
-                    oyuncu.hiz = 3.0f;
-                    break;
-                case 3:
-                    oyuncu.hiz = 3.5f;
-                    break;
-                } 
-
-            switch (kayit.duvargucu)
-                {
-                case 0:
-                    maxduvar = 100;
-                    duvarmesafesi = 70; 
-                    duvarkalinlik = 20;
-                    break;
-                case 1:
-                    maxduvar = 120;
-                    duvarmesafesi = 80; 
-                    duvarkalinlik = 25;
-                    break;
-                case 2:
-                    maxduvar = 135;
-                    duvarmesafesi = 90; 
-                    duvarkalinlik = 30;
-                    break;
-                case 3:
-                    maxduvar = 150;
-                    duvarmesafesi = 100; 
-                    duvarkalinlik = 35;
-                    break;
-                } 
-
-                duvar1.x = (duvarmesafesi + duvarkalinlik) * -1;
-                duvar1.y = duvarmesafesi;
-                duvar1.height = duvarkalinlik;
-                duvar1.width = (duvarmesafesi * 2) + (duvarkalinlik * 2);
-                
-                duvar2.x = (duvarmesafesi + duvarkalinlik) * -1;
-                duvar2.y = duvarmesafesi * -1;
-                duvar2.height = (duvarmesafesi * 2);
-                duvar2.width = duvarkalinlik;
-
-                duvar3.x = (duvarmesafesi + duvarkalinlik) * -1;
-                duvar3.y = (duvarmesafesi + duvarkalinlik) * -1;
-                duvar3.height = duvarkalinlik;
-                duvar3.width = (duvarmesafesi * 2) + (duvarkalinlik * 2);
-
-                duvar4.x = duvarmesafesi;
-                duvar4.y = duvarmesafesi * -1;
-                duvar4.height = (duvarmesafesi * 2);
-                duvar4.width = duvarkalinlik;
-
-
-                oyuncu.can = oyuncu.maxcan;
-            duvarcani = maxduvar;
-            for(int i = 0; i < MAX_DUSMAN; i++){
-                if(i < 50){
-                    bullets[i].active = false;
-                }
-                dusmanlar[i].active = false;
-            }
-            oyuncu.skor = 0;
-            oyuncu.dunyaKonumu.x = 0;
-            oyuncu.dunyaKonumu.y = 0;
-            oyunkaydedildi = false;
-        }
-
-        if(oyuncu.can <= 0 && IsKeyPressed(KEY_T)){
-            remove("skorlar.dat");
-            oyuncu.ganimet = 0;
-        }
-
+        Olummenusu(&wallAndmenu,&oyunDurumu,&kayit,&oyuncu, kamera,bullets, dusmanlar);
         
 
         // 2. KAMERAYI GÜNCELLE
         // Kameranın hedefi artık oyuncunun yeni pozisyonu
         kamera.target = oyuncu.dunyaKonumu;
-        // --- ÇİZİM ---
         BeginDrawing();
-            // Bu satırdan sonra çizilen her şey "Dünya Koordinatlarına" göre çizilir
             BeginMode2D(kamera);
-                //Cimenler
-                int w = cimenler.width;
-                int h = cimenler.height;
-
-                int ekrandaGorunenX = (EKRAN_GENISLIK / w) + 2; 
-                int ekrandaGorunenY = (EKRAN_YUKSEKLIK/ h) + 2;
-
-                int startCol = (int)(oyuncu.dunyaKonumu.x / w); 
-                int startRow = (int)(oyuncu.dunyaKonumu.y / h);
-
-                for (int i = -ekrandaGorunenX; i < ekrandaGorunenX; i++) 
-                {
-                    for (int j = -ekrandaGorunenY; j < ekrandaGorunenY; j++) 
-                    {
-                        // Çizilecek koordinatı hesapla:
-                        // (Mevcut Kare + Döngü Kaydırması) * Resim Boyutu
-                        int drawX = (startCol + i) * w;
-                        int drawY = (startRow + j) * h;
-
-                        DrawTexture(cimenler, drawX, drawY, WHITE);
-                    }
-                }
-
-                // B) OYUNCUYU ÇİZ
-                // Dikkat: Oyuncuyu çizmek için Rectangle oluşturuyoruz ama x,y değerleri dünya konumu
-                Rectangle oyuncuRect = { 
-                    oyuncu.dunyaKonumu.x - oyuncu.boyut/2, // Ortalamak için
-                    oyuncu.dunyaKonumu.y - oyuncu.boyut/2, 
-                    oyuncu.boyut, 
-                    oyuncu.boyut 
-                };
-                Vector2 O = { oyuncu.boyut / 2.0f, oyuncu.boyut / 2.0f };
-                DrawRectanglePro(oyuncuRect, O, bakisacisi + 5, YELLOW);
-
-                if(wallactive){
-                    DrawRectangleRec(duvar1, oyunDurumu.duvarrengi);
-                    DrawRectangleRec(duvar2, oyunDurumu.duvarrengi);
-                    DrawRectangleRec(duvar3, oyunDurumu.duvarrengi);
-                    DrawRectangleRec(duvar4, oyunDurumu.duvarrengi);
-                }
-                
-                // Referans olsun diye (0,0) noktasına kırmızı bir daire koyalım
-                DrawCircle(0, 0, 3, RED); 
-                                                            for (int i = 0; i < MAX_BULLETS; i++)
-                                                        {
-                                                            if (bullets[i].active)
-                                                            {
-                                                                DrawCircleV(bullets[i].position, bullets[i].radius, bullets[i].color);
-                                                            }
-                                                        }
-
-
-                                                        // Çizim Bloğu
-                                                        for (int i = 0; i < MAX_DUSMAN; i++) 
-                                                        {
-                                                            if (dusmanlar[i].active) 
-                                                            {
-                                                                DrawRectangleRec(dusmanlar[i].rec, RED); // Kırmızı kare düşman
-                                                                // İstersen dış hat çizmek için:
-                                                                // DrawRectangleLinesEx(dusmanlar[i].rec, 2, BLACK); 
-                                                            }
-                                                        }
-            EndMode2D(); // !!! BÜYÜ BURADA BİTİYOR !!!
-            
-            // --- UI (ARAYÜZ) ÇİZİMİ ---
-            // Burası kameradan etkilenmez, ekrana yapışık kalır (Can barı, skor vb.)
-            DrawRectangle(0, 0,  250, 100, DARKGRAY);
-            DrawText("K*ll 'Em All", 10, 10, 20, WHITE);
-            DrawText(TextFormat("Konum: %.0f, %.0f", oyuncu.dunyaKonumu.x, oyuncu.dunyaKonumu.y), 10, 40, 20, YELLOW);
-            DrawFPS(10, 70);
-            
-            //SOL ALT ARKA PLAN
-            DrawRectangle(0, EKRAN_YUKSEKLIK - 170,  400, 170, DARKGRAY);
-            //Duvar can barları
-            DrawText("DUVAR CANI", 20, EKRAN_YUKSEKLIK - 90, 18, WHITE);
-            DrawRectangle(20, EKRAN_YUKSEKLIK - 70,  maxduvar, 15, GRAY); // Max için arkaplan 
-            DrawRectangle(20, EKRAN_YUKSEKLIK - 70,  duvarcani, 15, BLUE);
-            
-            //Karakter can barı
-            DrawText("CAN", 20, EKRAN_YUKSEKLIK - 45, 18, WHITE);
-            DrawRectangle(20, EKRAN_YUKSEKLIK - 25,  oyuncu.maxcan, 15, GRAY); // Max için arkaplan 
-            DrawRectangle(20, EKRAN_YUKSEKLIK - 25,  oyuncu.can, 15, RED);
-            DrawText(TextFormat("HIZ: %.1f", oyuncu.hiz),20 ,EKRAN_YUKSEKLIK - 120, 18, WHITE);
-            DrawText("DASH:",270 ,EKRAN_YUKSEKLIK - 160, 20, WHITE);
-            if(oyunDurumu.dashbekleme == 0){
-                DrawRectangle(330, EKRAN_YUKSEKLIK - 160,  20, 20, GREEN);
-            }
-            DrawText(TextFormat("DUVAR KALINLIK: %d", duvarkalinlik),20 ,EKRAN_YUKSEKLIK - 140, 18, WHITE);
-            DrawText(TextFormat("DUVAR MESAFESI: %d", duvarmesafesi),20 ,EKRAN_YUKSEKLIK - 160, 18, WHITE);
-
-            //Sağ üst (skor)
-            DrawRectangle(EKRAN_GENISLIK - 220, 0,  220, 160, DARKGRAY);
-            DrawText(TextFormat("SKOR: %d",oyuncu.skor), EKRAN_GENISLIK - 200, 20, 25, WHITE);
-            DrawText(TextFormat("GANIMET: %d",oyuncu.ganimet), EKRAN_GENISLIK - 200, 60, 25, YELLOW);
-            DrawText(TextFormat("EN IYI SKOR:\n %d",oyuncu.skor < enyuksekpuan ? enyuksekpuan : oyuncu.skor), EKRAN_GENISLIK - 200, 100, 25, WHITE);
-            
-
-            //Sağ alt buton
-            DrawRectangleRec(magazabuton.konum, magazabuton.renk);
-            DrawText("Magaza", EKRAN_GENISLIK - 125, EKRAN_YUKSEKLIK - 55, 25, WHITE);
-            //Yazılar
-            if(!wallactive){
-                DrawText("DUVAR YIKILDI...\n       KAÇ", (EKRAN_GENISLIK/2) - 300, 20, 80, RED);
-            }
-            else{
-                DrawText("DUVARI SAVUN!", (EKRAN_GENISLIK/2) - 300, 20, 80, DARKPURPLE);
-            }
-
-            //Mağaza Menüsü
-            if(magazabuton.aktif){
-                 DrawRectangleRec(yetenekbuton0.konum, yetenekbuton0.renk); //hız
-                 DrawRectangleRec(yetenekbuton1.konum, yetenekbuton1.renk); //duvar canı //bu kalınlıkla eşdeğer olsun ,duvar mesafesi
-                 DrawRectangleRec(yetenekbuton2.konum, yetenekbuton2.renk); //karakter canı
-                 DrawRectangleRec(yetenekbuton3.konum, yetenekbuton3.renk); //merminin götürdüğü can
-                 DrawText("Yetenekler bir sonraki\noyunda aktif olur.",magazabuton.konum.x - 100, magazabuton.konum.y - 350,  20, WHITE); 
-                 DrawText("Hiz -30", yetenekbuton0.konum.x + 20, yetenekbuton0.konum.y + 15, 18, WHITE);
-                 DrawText("Duvar -40", yetenekbuton1.konum.x + 20, yetenekbuton1.konum.y + 15, 18, WHITE);
-                 DrawText("Can -40", yetenekbuton2.konum.x + 20, yetenekbuton2.konum.y + 15, 18, WHITE);
-                 DrawText("Mermi -35", yetenekbuton3.konum.x + 20, yetenekbuton3.konum.y + 15, 18, WHITE);
-            }
-
-            DrawText(TextFormat("Mermi: %d\nDuvar: %d\nCan: %d\nHiz: %d", kayit.mermigucu, kayit.duvargucu, kayit.maxcangucu, kayit.hizgucu), EKRAN_GENISLIK - 300, EKRAN_YUKSEKLIK - 100, 20, WHITE);
-            //Hasar efekti
-            if (oyunDurumu.efektSuresi > 0) 
-            {
-                oyunDurumu.efektSuresi -= GetFrameTime(); // Süreyi azalt
-
-                // Ekran boyutunda kırmızı çerçeve çiz
-                DrawRectangleLinesEx((Rectangle){0, 0, GetScreenWidth(), GetScreenHeight()}, 10, RED);
-            }
-                    
-                if(oyuncu.can <= 0){
-                    DrawRectangle(0,0, EKRAN_GENISLIK, EKRAN_YUKSEKLIK, BLACK);
-                    DrawText("  RUHSUZ OLMAK\nBEDENINE YAKISTI", (EKRAN_GENISLIK/2) - 400, EKRAN_YUKSEKLIK/10, 80, RED);
-                    DrawText("TEKRAR ICIN R'YE BAS", (EKRAN_GENISLIK/2) - 500, EKRAN_YUKSEKLIK/2, 80, GREEN);
-                    DrawText("KAYDI SILMEK ICIN T'YE BAS", (EKRAN_GENISLIK/2) - 600, EKRAN_YUKSEKLIK - 200, 80, YELLOW);
-                }
-                EndDrawing();
+            Oyuncizimi(&wallAndmenu,&oyunDurumu,&kayit,&oyuncu, bakisacisi,bullets, dusmanlar);
+            EndMode2D(); 
+            UIcizimi(&wallAndmenu,&oyunDurumu,&kayit,&oyuncu);
+            EndDrawing();
             }
 
     CloseWindow();
     return 0;
 }
+//Ateşı oto yap
